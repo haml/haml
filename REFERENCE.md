@@ -196,8 +196,8 @@ Attribute hashes can also be stretched out over multiple lines to accommodate
 many attributes.
 
     %script{
-      "type": text/javascript",
-      "src": javascripts/script_#{2 + 7}",
+      "type": "text/javascript",
+      "src": "javascripts/script_#{2 + 7}",
       "data": {
         "controller": "reporter",
       },
