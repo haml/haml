@@ -417,7 +417,7 @@ be merged together as though they were all placed in an array (see [the
 documentation on `:class` and `:id` attributes](#class-and-id-attributes)). For
 example:
 
-    %div#Article.article.entry{:id => @article.number, :class => @article.visibility}
+    %div#Article.article.entry{:id => @article.number, :class => @article.visibility} Gabba Hey
 
 is equivalent to
 
