@@ -427,6 +427,18 @@ and could compile to:
 
     <div class="article entry visible" id="Article_27">Gabba Hey</div>
 
+A class or id name can contain ASCII punctuation that would otherwise end it,
+such as `.`, `/`, `[` or `!`, if it is escaped with a backslash, as in CSS.
+A backslash before any other character (a letter, a digit, whitespace, `{` or a
+non-ASCII character) is not an escape, and neither is the backslash of an
+escaped interpolation such as `\#{`. For example:
+
+    %div.mt-0\.5.w-1\/2.min-w-\[220px\] Content
+
+is compiled to:
+
+    <div class='mt-0.5 w-1/2 min-w-[220px]'>Content</div>
+
 #### Implicit Div Elements
 
 Because divs are used so often, they're the default elements. If you only define

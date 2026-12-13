@@ -285,6 +285,7 @@ describe Haml::Engine do
     it { assert_render(%Q|<a class="pre_test_object" id="pre_test_object_10"></a>\n|, %q|%a[foo, 'pre']|, locals: { foo: TestObject.new(10) }) }
     it { assert_render(%Q|<div class="static test_object" id="static_test_object_10"></div>\n|, %q|.static#static[TestObject.new(10)]|) }
     it { assert_render(%Q|<div class="static" id="static"></div>\n|, %q|.static#static[nil]|) }
+    it { assert_render(%Q|<div class="px-2.5 test_object" id="test_object_10"></div>\n|, %q|.px-2\.5[foo]|, locals: { foo: TestObject.new(10) }) }
     it do
       assert_render(
         %Q|<a class="static dynamic pre_test_object" id="static_dynamic_pre_test_object_10"></a>\n|,
