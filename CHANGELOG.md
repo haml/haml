@@ -1,5 +1,10 @@
 # Haml Changelog
 
+## Unreleased
+
+* Do not HTML-escape Rails templates whose MIME type is in `ActionView::Template::Handlers::ERB.escape_ignore_list`
+  (`text/plain` by default, e.g. a `.text.haml` mailer part), like Rails' ERB handler https://github.com/haml/haml/issues/1014
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`

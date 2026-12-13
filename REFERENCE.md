@@ -93,6 +93,10 @@ In Rails, options can be set by using `Haml::RailsTemplate.set_options` in an in
 Haml::RailsTemplate.set_options(escape_html: false)
 ```
 
+Like Rails' ERB handler, `Haml::RailsTemplate` doesn't HTML-escape templates whose MIME type is in
+`ActionView::Template::Handlers::ERB.escape_ignore_list` (`["text/plain"]` by default), such as the
+`.text.haml` part of a multipart mailer. `&=` and `&` still escape in those templates.
+
 Outside Rails, you can set them by configuring them globally in `Haml::Template.options`:
 
 ```ruby
