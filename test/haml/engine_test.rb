@@ -28,6 +28,7 @@ class EngineTest < Haml::TestCase
     ".() a"                                                => error(:illegal_element),
     ".= a"                                                 => error(:illegal_element),
     "%p..a"                                                => error(:illegal_element),
+    "%p.a\\\\."                                            => error(:illegal_element),
     "%a/ b"                                                => error(:self_closing_content),
     " %p foo"                                              => error(:indenting_at_start),
     "  %p foo"                                             => error(:indenting_at_start),

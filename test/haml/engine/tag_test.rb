@@ -199,4 +199,85 @@ describe Haml::Engine do
       HAML
     end
   end
+
+  describe 'escaped characters in class and id names' do
+    it 'renders an escaped character as part of the name' do
+      assert_render(<<-'HTML'.unindent, <<-'HAML'.unindent)
+        <div class="mt-0.5"></div>
+        <div class="w-1/2">Hello</div>
+        <p class="min-w-[220px] sm:grid-cols-2">text</p>
+        <div class="!font-bold mt-0!"></div>
+        <div class="a\ b"></div>
+        <div class="c:d" id="a.b"></div>
+      HTML
+        .mt-0\.5
+        .w-1\/2 Hello
+        %p.min-w-\[220px\].sm:grid-cols-2 text
+        .\!font-bold.mt-0\!
+        .a\\.b
+        #a\.b.c\:d
+      HAML
+    end
+
+    it 'escapes the name in the attribute value' do
+      assert_render(<<-'HTML'.unindent, <<-'HAML'.unindent)
+        <div class="content-[&#39;&#39;] [&amp;&gt;*]:p-4"></div>
+      HTML
+        .content-\[\'\'\].\[\&\>\*\]\:p-4
+      HAML
+    end
+
+    it 'parses what follows an escaped name' do
+      assert_render(<<-'HTML'.unindent, <<-'HAML'.unindent, format: :xhtml)
+        <input class="w-1/2" />
+        <div class="px-2.5 flex"></div>
+        <div class="px-2.5" title="x"></div>
+        <div class="px-2.5">2</div>
+        <div class="px-2.5">
+        <p>nested</p>
+        </div>
+      HTML
+        %input.w-1\/2/
+        .px-2\.5{ class: 'flex' }
+        .px-2\.5(title='x')
+        .px-2\.5= 1 + 1
+        .px-2\.5
+          %p nested
+      HAML
+    end
+
+    it 'renders a backslash as text when it is not an escape' do
+      assert_render(<<-'HTML'.unindent, <<-'HAML'.unindent)
+        <div class="a">\b</div>
+        <div class="a">\5</div>
+        <div class="a">\ b</div>
+        <div class="a">\</div>
+        <div class="a">\ébc</div>
+        <div class="a">\{:x=>1}</div>
+        <p>\.a</p>
+      HTML
+        .a\b
+        .a\5
+        .a\ b
+        .a\
+        .a\ébc
+        .a\{:x=>1}
+        %p\.a
+      HAML
+    end
+
+    it 'keeps an escaped interpolation after a name as text' do
+      assert_render(<<-'HTML'.unindent, <<-'HAML'.unindent)
+        <div class="a">#{1+1}</div>
+        <div class="a">#@foo</div>
+        <div class="a">#$foo</div>
+        <div class="a.b">#{1}</div>
+      HTML
+        .a\#{1+1}
+        .a\#@foo
+        .a\#$foo
+        .a\.b\#{1}
+      HAML
+    end
+  end
 end

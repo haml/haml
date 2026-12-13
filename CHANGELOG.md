@@ -1,5 +1,11 @@
 # Haml Changelog
 
+## Unreleased
+
+* Support backslash escapes of ASCII punctuation other than `{` in class and id names, as in CSS, so that `.mt-0\.5` and
+  `.w-1\/2` are the classes `mt-0.5` and `w-1/2` instead of a cut-off name followed by text
+  https://github.com/haml/haml/issues/1170
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`
