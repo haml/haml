@@ -5,33 +5,40 @@ module Haml::AttributeBuilder
   class << self
     def build(escape_attrs, quote, format, object_ref, *hashes)
       hashes << Haml::ObjectRef.parse(object_ref) if object_ref
-      buf  = []
+      buf  = +''
       hash = merge_all_attrs(hashes)
 
-      keys = hash.keys.sort!
-      keys.each do |key|
-        case key
-        when 'id'
-          buf << " id=#{quote}#{build_id(escape_attrs, *hash[key])}#{quote}"
-        when 'class'
-          buf << " class=#{quote}#{build_class(escape_attrs, *hash[key])}#{quote}"
-        when 'data'
-          buf << build_data(escape_attrs, quote, format, *hash[key])
-        when 'aria'
-          buf << build_aria(escape_attrs, quote, format, *hash[key])
-        else
-          if boolean_attribute?(key)
-            build_boolean!(escape_attrs, quote, format, buf, key, hash[key])
-          else
-            buf << " #{key}=#{quote}#{escape_html(escape_attrs, hash[key].to_s)}#{quote}"
-          end
+      if hash.size <= 1
+        hash.each do |key, value|
+          append_attribute!(buf, escape_attrs, quote, format, key, value)
+        end
+      else
+        keys = hash.keys
+        keys.sort!
+        keys.each do |key|
+          append_attribute!(buf, escape_attrs, quote, format, key, hash[key])
         end
       end
-      buf.join
+      buf
     end
 
     def build_id(escape_attrs, *values)
-      escape_html(escape_attrs, values.flatten.select { |v| v }.join('_'))
+      if values.size == 1
+        value = values.first
+        if value.is_a?(String)
+          return escape_html(escape_attrs, value)
+        elsif !value
+          return ''
+        elsif !value.is_a?(Array)
+          return escape_html(escape_attrs, value.to_s)
+        end
+        values = value.flatten
+      else
+        values.flatten!
+      end
+
+      values.select! { |v| v }
+      escape_html(escape_attrs, values.join('_'))
     end
 
     def build_class(escape_attrs, *values)
@@ -39,90 +46,171 @@ module Haml::AttributeBuilder
         value = values.first
         case
         when value.is_a?(String)
-          # noop
+          return escape_html(escape_attrs, value)
         when value.is_a?(Array)
-          value = value.flatten.select { |v| v }.map(&:to_s).uniq.join(' ')
+          classes = []
+          i = 0
+          len = value.length
+          while i < len
+            v = value[i]
+            if v.is_a?(String)
+              classes << v
+            elsif v.is_a?(Array)
+              append_class_array(classes, v)
+            elsif v
+              classes << v.to_s
+            end
+            i += 1
+          end
+          return '' if classes.empty?
+          return escape_html(escape_attrs, classes.first) if classes.size == 1
+
+          classes.uniq!
+          return escape_html(escape_attrs, classes.join(' '))
         when value
-          value = value.to_s
+          return escape_html(escape_attrs, value.to_s)
         else
           return ''
         end
-        return escape_html(escape_attrs, value)
       end
 
       classes = []
-      values.each do |value|
-        case
-        when value.is_a?(String)
-          classes += value.split(' ')
-        when value.is_a?(Array)
-          classes += value.flatten.select { |v| v }
-        when value
+      i = 0
+      len = values.length
+      while i < len
+        value = values[i]
+        if value.is_a?(String)
+          classes.concat(value.split(' ')) unless value.empty?
+        elsif value.is_a?(Array)
+          append_class_array(classes, value)
+        elsif value
           classes << value.to_s
         end
+        i += 1
       end
-      escape_html(escape_attrs, classes.map(&:to_s).uniq.join(' '))
+      return '' if classes.empty?
+      return escape_html(escape_attrs, classes.first) if classes.size == 1
+
+      classes.uniq!
+      escape_html(escape_attrs, classes.join(' '))
     end
 
     def build_data(escape_attrs, quote, format, *hashes)
-      build_data_attribute(:data, escape_attrs, quote, format, *hashes)
+      buf = +''
+      append_data_attribute!(buf, 'data', escape_attrs, quote, format, hashes)
+      buf
     end
 
     def build_aria(escape_attrs, quote, format, *hashes)
-      build_data_attribute(:aria, escape_attrs, quote, format, *hashes)
+      buf = +''
+      append_data_attribute!(buf, 'aria', escape_attrs, quote, format, hashes)
+      buf
     end
 
     private
+
+    def append_attribute!(buf, escape_attrs, quote, format, key, value)
+      case key
+      when 'id'
+        buf << ' id=' << quote << build_id(escape_attrs, *value) << quote
+      when 'class'
+        buf << ' class=' << quote << build_class(escape_attrs, *value) << quote
+      when 'data'
+        append_data_attribute!(buf, 'data', escape_attrs, quote, format, value)
+      when 'aria'
+        append_data_attribute!(buf, 'aria', escape_attrs, quote, format, value)
+      else
+        if boolean_attribute?(key)
+          build_boolean!(escape_attrs, quote, format, buf, key, value)
+        else
+          buf << ' ' << key << '=' << quote << escape_html(escape_attrs, value.to_s) << quote
+        end
+      end
+    end
+
+    def append_class_array(target, values)
+      i = 0
+      len = values.length
+      while i < len
+        v = values[i]
+        if v.is_a?(String)
+          target << v
+        elsif v.is_a?(Array)
+          append_class_array(target, v)
+        elsif v
+          target << v.to_s
+        end
+        i += 1
+      end
+    end
 
     def boolean_attribute?(key)
       Haml::BOOLEAN_ATTRIBUTES.include?(key) || key.start_with?('data-', 'aria-')
     end
 
     def build_data_attribute(key, escape_attrs, quote, format, *hashes)
-      attrs = []
+      buf = +''
+      prefix = key.is_a?(Symbol) ? key.name : key.to_s
+      append_data_attribute!(buf, prefix, escape_attrs, quote, format, hashes)
+      buf
+    end
+
+    def append_data_attribute!(buf, prefix, escape_attrs, quote, format, hashes)
       if hashes.size > 1 && hashes.all? { |h| h.is_a?(Hash) }
         data_value = merge_all_attrs(hashes)
       else
         data_value = hashes.last
       end
-      hash = flatten_attributes(key => data_value)
 
-      hash.sort_by(&:first).each do |key, value|
-        case value
-        when true
-          build_boolean!(escape_attrs, quote, format, attrs, key, value)
-        when nil, false
-          # noop
+      if data_value.is_a?(Hash)
+        hash = {}
+        flatten_attributes_into(hash, prefix, data_value)
+        if hash.size <= 1
+          hash.each do |k, v|
+            append_data_entry!(buf, escape_attrs, quote, format, k, v)
+          end
         else
-          attrs << " #{key}=#{quote}#{escape_html(escape_attrs, value.to_s)}#{quote}"
+          keys = hash.keys
+          keys.sort!
+          keys.each do |k|
+            append_data_entry!(buf, escape_attrs, quote, format, k, hash[k])
+          end
         end
+      elsif data_value
+        append_data_entry!(buf, escape_attrs, quote, format, prefix, data_value)
       end
-      attrs.join
     end
 
-    def flatten_attributes(attributes)
-      flattened = {}
+    def append_data_entry!(buf, escape_attrs, quote, format, key, value)
+      case value
+      when true
+        build_boolean!(escape_attrs, quote, format, buf, key, value)
+      when nil, false
+        # noop
+      else
+        buf << ' ' << key << '=' << quote << escape_html(escape_attrs, value.to_s) << quote
+      end
+    end
 
+    def flatten_attributes_into(flattened, prefix, attributes)
       attributes.each do |key, value|
         # Recursing into a hash which contains itself would never end.
         next if value.equal?(attributes)
 
-        case value
-        when Hash
-          flatten_attributes(value).each do |k, v|
-            if k.nil?
-              flattened[key] = v
-            else
-              k = k.is_a?(Symbol) ? k.name : k.to_s
-              k = k.tr('_', '-') if k.include?('_')
-              flattened["#{key}-#{k}"] = v
-            end
-          end
+        full_key = if key.nil?
+          prefix
         else
-          flattened[key] = value if value
+          k = key.is_a?(Symbol) ? key.name : key.to_s
+          k = k.tr('_', '-') if k.include?('_')
+          "#{prefix}-#{k}"
+        end
+
+        if value.is_a?(Hash)
+          flatten_attributes_into(flattened, full_key, value)
+        elsif value
+          flattened[full_key] = value
         end
       end
-      flattened
     end
 
     def merge_all_attrs(hashes)
@@ -151,14 +239,14 @@ module Haml::AttributeBuilder
       when true
         case format
         when :xhtml
-          buf << " #{key}=#{quote}#{key}#{quote}"
+          buf << ' ' << key << '=' << quote << key << quote
         else
-          buf << " #{key}"
+          buf << ' ' << key
         end
       when false, nil
         # omitted
       else
-        buf << " #{key}=#{quote}#{escape_html(escape_attrs, value)}#{quote}"
+        buf << ' ' << key << '=' << quote << escape_html(escape_attrs, value.to_s) << quote
       end
     end
 

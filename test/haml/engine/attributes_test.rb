@@ -369,5 +369,29 @@ describe Haml::Engine do
       it { assert_render(%Q|<a disabled="disabled"></a>\n|, %q|%a{ disabled: val }|,  format: :xhtml, locals: { val: true }) }
       it { assert_render(%Q|<a disabled="disabled"></a>\n|, %q|%a{ hash }|,           format: :xhtml, locals: { hash: { disabled: true } }) }
     end
+
+    describe 'AttributeBuilder edge cases' do
+      it 'preserves nested class arrays, deduplication, and non-mutating input arrays' do
+        arr = ['a', ['b', nil, false, :a], 'c'].freeze
+        assert_equal 'a b c', Haml::AttributeBuilder.build_class(true, arr)
+        assert_equal 'x a b c', Haml::AttributeBuilder.build_class(true, 'x', arr)
+        assert_equal '', Haml::AttributeBuilder.build_class(true, [nil, false])
+      end
+
+      it 'preserves id array handling without mutating input arrays' do
+        arr = ['a', [nil, false, 'b'], 1].freeze
+        assert_equal 'a_b_1', Haml::AttributeBuilder.build_id(true, arr)
+        assert_equal 'solo', Haml::AttributeBuilder.build_id(true, 'solo')
+        assert_equal '', Haml::AttributeBuilder.build_id(true, false)
+      end
+
+      it 'flattens nested data attributes with nil keys, underscores, and boolean values' do
+        data = { nil => 'root', foo_bar: { baz_qux: 'v', flag: true, off: false } }
+        assert_equal ' data="root" data-foo-bar-baz-qux="v" data-foo-bar-flag',
+          Haml::AttributeBuilder.build_data(true, '"', :html, data)
+        assert_equal ' data="root" data-foo-bar-baz-qux="v" data-foo-bar-flag="data-foo-bar-flag"',
+          Haml::AttributeBuilder.build_data(true, '"', :xhtml, data)
+      end
+    end
   end
 end
