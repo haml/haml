@@ -1,5 +1,9 @@
 # Haml Changelog
 
+## Unreleased
+
+* Fix `find_and_preserve` escaping newlines in custom elements such as `<code-block>` when a `<code>` element follows.
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`
