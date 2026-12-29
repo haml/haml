@@ -3,6 +3,7 @@
 ## Unreleased
 
 * Raise `Haml::SyntaxError` instead of rendering `-#` when a template ends with an unclosed HTML-style attribute list.
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`
