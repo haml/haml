@@ -1,5 +1,9 @@
 # Haml Changelog
 
+## Unreleased
+
+* Raise `Haml::SyntaxError` when a Ruby expression ends with a comma and the template has no continuation line.
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`
