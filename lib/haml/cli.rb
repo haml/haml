@@ -151,11 +151,11 @@ module Haml
     end
 
     def validate_ruby(code, file)
-      begin
-        eval("BEGIN {return nil}; #{code}", binding, file)
-      rescue ::SyntaxError # Not to be confused with Haml::SyntaxError
-        $!
+      catch(:haml_syntax_check) do
+        eval("BEGIN {throw :haml_syntax_check}; #{code}", binding, file)
       end
+    rescue ::SyntaxError => error
+      error
     end
   end
 end

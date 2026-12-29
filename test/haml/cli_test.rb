@@ -25,9 +25,9 @@ describe Haml::CLI do
   it 'checks syntax without evaluating the template' do
     stdout, stderr, status = run_cli("- raise 'template was evaluated'\n%p valid\n", 'compile', '--check')
 
+    assert status.success?, stderr
     assert_equal "Syntax OK\n", stdout
     assert_empty stderr
-    assert status.success?
   end
 
   describe '#temple' do
