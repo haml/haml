@@ -73,6 +73,7 @@ module Haml
 
     def generate_code(file)
       template = read_file(file)
+      parse_template(template) if options[:check]
       if options[:actionview]
         require 'action_view'
         require 'action_view/base'
@@ -93,8 +94,14 @@ module Haml
     end
 
     def generate_ast(file)
-      template = read_file(file)
-      Haml::Parser.new(engine_options).call(template)
+      parse_template(read_file(file))
+    end
+
+    def parse_template(template)
+      # Without the engine's generator option, the parser raises syntax errors.
+      Haml::Parser.new(engine_options.except(:generator)).call(template)
+    rescue Haml::Error => error
+      abort error.message
     end
 
     def generate_temple(file)
