@@ -1,5 +1,10 @@
 # Haml Changelog
 
+## Unreleased
+
+* Treat an ASCII-8BIT template source as UTF-8 when it is valid UTF-8, fixing `Encoding::CompatibilityError` on static
+  attributes with non-ASCII characters https://github.com/haml/haml/issues/1231
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`
