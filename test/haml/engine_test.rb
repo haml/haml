@@ -1255,10 +1255,16 @@ HAML
     assert(false, '"a\nb\n- fee)\nc" doesn\'t produce an exception!')
   end
 
-  def test_unbalanced_brackets; skip # error
-    render('foo #{1 + 5} foo #{6 + 7 bar #{8 + 9}')
-  rescue Haml::SyntaxError => e
-    assert_equal(Haml::Error.message(:unbalanced_brackets), e.message)
+  def test_unbalanced_brackets
+    assert_raises_message(Haml::SyntaxError, Haml::Error.message(:unbalanced_brackets)) do
+      render('foo #{1 + 5} foo #{6 + 7 bar #{8 + 9}')
+    end
+  end
+
+  def test_unclosed_interpolation_in_tag
+    assert_raises_message(Haml::SyntaxError, Haml::Error.message(:unbalanced_brackets)) do
+      render('%p #{x')
+    end
   end
 
   def test_single_line_comments_are_interpolated; skip # comment
