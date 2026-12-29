@@ -41,7 +41,9 @@ describe Haml::Engine do
       end
 
       it 'reports a missing continuation in a tag' do
-        assert_missing_continuation("%p= 1,\n", 0)
+        assert_missing_continuation(<<~HAML, 0)
+          %p= 1,
+        HAML
       end
 
       it 'ignores trailing blank lines after a silent script' do
