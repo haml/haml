@@ -161,9 +161,10 @@ module Haml
       close until @parent.type == :root
       @root
     rescue Haml::Error => e
-      e.backtrace.unshift "#{@options.filename}:#{(e.line ? e.line + 1 : @line.index + 1) + @options.line - 1}"
+      index = e.line || @line.index
+      e.backtrace.unshift "#{@options.filename}:#{index + @options.line}"
       raise if @raise_error
-      error_with_lineno(e)
+      e.line ? e : SyntaxError.new(e.message, index)
     end
 
     def compute_tabs(line)
@@ -192,16 +193,6 @@ module Haml
     end
 
     private
-
-    def error_with_lineno(error)
-      return error if error.line
-
-      trace = error.backtrace.first
-      return error unless trace
-
-      line = trace.match(/\d+\z/).to_s.to_i
-      SyntaxError.new(error.message, line)
-    end
 
     # @private
     Line = Struct.new(:whitespace, :text, :full, :index, :parser, :eod) do

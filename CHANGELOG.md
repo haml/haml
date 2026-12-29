@@ -1,5 +1,9 @@
 # Haml Changelog
 
+## Unreleased
+
+* Fix syntax errors pointing to the next line for unbalanced brackets in Haml templates.
+
 ## 7.5.2
 
 * Balance Prism 2's `BRACE_LEFT_HASH` and `BRACE_LEFT_ARGUMENT` tokens in old attribute hashes, fixing `Illegal nesting`
