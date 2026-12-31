@@ -26,6 +26,31 @@ describe Haml::Engine do
       end
     end
 
+    it 'reports the template line for unbalanced brackets' do
+      ["ok\n%p[", "ok\n%p{"].each do |source|
+        error = assert_raises(Haml::SyntaxError) { Haml::Template.new('test.haml') { source }.render }
+        assert_equal 1, error.line
+        assert_match(/\Atest\.haml:2\b/, error.backtrace.first)
+      end
+    end
+
+    it 'reports the first line at the template start' do
+      error = assert_raises(Haml::SyntaxError) { Haml::Template.new('test.haml', 10) { '%p[' }.render }
+      assert_equal 0, error.line
+      assert_match(/\Atest\.haml:10\b/, error.backtrace.first)
+    end
+
+    it 'keeps the parser start line out of the generated code' do
+      parser = Haml::Parser.new(generator: true, line: 10)
+      assert_equal 1, parser.call("ok\n%p[").line
+    end
+
+    it 'uses the explicit error line when it differs from the current line' do
+      error = assert_raises(Haml::SyntaxError) { Haml::Template.new('test.haml') { "ok\n  bad" }.render }
+      assert_equal 1, error.line
+      assert_match(/\Atest\.haml:2\b/, error.backtrace.first)
+    end
+
     describe 'unbalanced brackets' do
       def assert_unbalanced_brackets(haml)
         error = assert_raises(Haml::SyntaxError) { Haml::Parser.new({}).call(haml) }
