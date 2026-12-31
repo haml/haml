@@ -833,7 +833,10 @@ module Haml
       begin
         # Use already fetched @next_line in the first loop. Otherwise, fetch next
         new_line = new_line.nil? ? @next_line : @template.shift
-        break if new_line.eod?
+        if new_line.eod?
+          break unless Prism.lex(line.text).value[-2]&.first&.type == :COMMA
+          raise SyntaxError.new(Error.message(:missing_ruby_continuation), new_line.index - 1)
+        end
         next if new_line.text.empty?
         line.text << " #{new_line.text.rstrip}"
       end while is_ruby_multiline?(new_line.text)

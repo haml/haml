@@ -26,6 +26,58 @@ describe Haml::Engine do
       end
     end
 
+    describe 'missing Ruby continuation' do
+      def assert_missing_continuation(source, index)
+        error = assert_raises(Haml::SyntaxError) { eval Haml::Engine.new.call(source) }
+        assert_equal('Expected a Ruby continuation after the comma.', error.message)
+        assert_equal(index, error.line)
+      end
+
+      it 'reports the last line even without a final newline' do
+        assert_missing_continuation(<<~HAML.chomp, 1)
+          ok
+          = 1,
+        HAML
+      end
+
+      it 'reports a missing continuation in a tag' do
+        assert_missing_continuation(<<~HAML, 0)
+          %p= 1,
+        HAML
+      end
+
+      it 'ignores trailing blank lines after a silent script' do
+        assert_missing_continuation(<<~HAML, 0)
+          - a = 1,
+
+        HAML
+      end
+
+      it 'points to the final comma after a blank line' do
+        assert_missing_continuation(<<~HAML, 2)
+          = [1,
+
+            2,
+        HAML
+      end
+
+      it 'allows a comma at the end of a Ruby comment' do
+        code = Haml::Engine.new.call(<<~HAML)
+          ok
+          - # note,
+        HAML
+        assert_equal("ok\n", eval(code))
+      end
+
+      it 'allows a trailing comma in a continued array' do
+        code = Haml::Engine.new.call(<<~HAML)
+          = [1,
+            2,].join
+        HAML
+        assert_equal("12\n", eval(code))
+      end
+    end
+
     it 'reports the template line for unbalanced brackets' do
       ["ok\n%p[", "ok\n%p{"].each do |source|
         error = assert_raises(Haml::SyntaxError) { Haml::Template.new('test.haml') { source }.render }
