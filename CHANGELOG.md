@@ -3,6 +3,8 @@
 ## Unreleased
 
 * Fix syntax errors pointing to the next line for unbalanced brackets in Haml templates.
+* Raise `Haml::SyntaxError` instead of rendering `-#` when a template ends with an unclosed HTML-style attribute list.
+* Fix `find_and_preserve` escaping newlines in custom elements such as `<code-block>` when a `<code>` element follows.
 
 ## 7.5.2
 

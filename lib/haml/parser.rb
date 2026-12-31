@@ -732,6 +732,10 @@ module Haml
         scanner.scan(/\s*/)
 
         if scanner.eos?
+          if @next_line.eod?
+            raise Haml::SyntaxError.new(Error.message(:invalid_attribute_list, text.inspect), @line.index)
+          end
+
           text << " #{@next_line.text}"
           last_line += 1
           next_line
