@@ -1,6 +1,6 @@
 # Haml Changelog
 
-## Unreleased
+## 7.6.0
 
 * Support backslash escapes of ASCII punctuation other than `{` in class and id names, as in CSS, so that `.mt-0\.5` and
   `.w-1\/2` are the classes `mt-0.5` and `w-1/2` instead of a cut-off name followed by text
@@ -14,6 +14,8 @@
 * Fix syntax errors pointing to the next line for unbalanced brackets in Haml templates.
 * Raise `Haml::SyntaxError` instead of rendering `-#` when a template ends with an unclosed HTML-style attribute list.
 * Fix `find_and_preserve` escaping newlines in custom elements such as `<code-block>` when a `<code>` element follows.
+* Return a failing exit status from the CLI's `--check` option for invalid Haml https://github.com/haml/haml/pull/1233
+* Reduce allocations in `Haml::AttributeBuilder` https://github.com/haml/haml/pull/1229
 
 ## 7.5.2
 
