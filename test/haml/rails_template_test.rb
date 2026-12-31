@@ -4,13 +4,14 @@
 require 'haml/rails_template'
 
 describe Haml::RailsTemplate do
-  def render(haml)
+  def render(haml, format: nil)
     ActionView::Template.register_template_handler(:haml, Haml::RailsTemplate.new)
     base = Class.new(ActionView::Base) do
       def compiled_method_container
         self.class
       end
     end.new(ActionView::LookupContext.new(''), {}, ActionController::Base.new)
+    base.lookup_context.formats = [format] if format
     base.render(inline: haml, type: :haml)
   end
 
@@ -27,6 +28,46 @@ describe Haml::RailsTemplate do
     assert_equal %Q|<script>alert("a");</script>\n|, render(<<-'HAML'.unindent)
       #{'<script>alert("a");</script>'.html_safe}
     HAML
+  end
+
+  # Like ERB, templates whose MIME type is in ActionView::Template::Handlers::ERB.escape_ignore_list
+  # (text/plain by default, e.g. the text part of a multipart mailer) are not HTML-escaped.
+  specify 'no html escape for text/plain' do
+    assert_equal <<-'TEXT'.unindent, render(<<-'HAML'.unindent, format: :text)
+      We've got Smith & Sons <hr>
+      We've got Smith & Sons <hr>
+      We've got Smith & Sons <hr>
+      We've got Smith & Sons <hr>
+      Smith &amp; Sons &lt;hr&gt;
+      Smith &amp; Sons &lt;hr&gt;
+      <a href="Smith &amp; Sons &lt;hr&gt;"></a>
+    TEXT
+      - company = 'Smith & Sons <hr>'
+      = "We've got #{company}"
+      = %q{We've got Smith & Sons <hr>}
+      We've got #{company}
+      != "We've got #{company}"
+      &= company
+      & #{company}
+      %a{ href: company }
+    HAML
+    assert_equal %Q|We&#39;ve got Smith &amp; Sons\n|, render(<<-'HAML'.unindent, format: :html)
+      - company = 'Smith & Sons'
+      = "We've got #{company}"
+    HAML
+  end
+
+  specify 'escape_ignore_list' do
+    original = ActionView::Template::Handlers::ERB.escape_ignore_list
+    begin
+      ActionView::Template::Handlers::ERB.escape_ignore_list = []
+      assert_equal %Q|Smith &amp; Sons\n|, render(%q|= 'Smith & Sons'|, format: :text)
+
+      ActionView::Template::Handlers::ERB.escape_ignore_list = ['text/plain', 'text/csv']
+      assert_equal %Q|Smith & Sons\n|, render(%q|= 'Smith & Sons'|, format: :csv)
+    ensure
+      ActionView::Template::Handlers::ERB.escape_ignore_list = original
+    end
   end
 
   specify 'attribute escape' do

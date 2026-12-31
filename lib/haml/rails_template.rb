@@ -38,6 +38,13 @@ module Haml
         options = options.merge(format: :xhtml)
       end
 
+      # Like Rails' ERB handler, don't HTML-escape templates of a MIME type in escape_ignore_list
+      # (["text/plain"] by default), e.g. the text part of a mailer.
+      # https://github.com/rails/rails/blob/v8.1.4.1/actionview/lib/action_view/template/handlers/erb.rb#L84
+      if template.respond_to?(:type) && ActionView::Template::Handlers::ERB.escape_ignore_list.include?(template.type)
+        options = options.merge(escape_html: false)
+      end
+
       if ActionView::Base.try(:annotate_rendered_view_with_filenames) && template.format == :html
         options = options.merge(
           preamble: "<!-- BEGIN #{template.short_identifier} -->",
