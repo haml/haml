@@ -94,7 +94,8 @@ MSG
     # The Haml encoding rules are simple.
     # If a `-# coding:` comment exists,
     # we assume that that's the original encoding of the document.
-    # Otherwise, we use whatever encoding Ruby has.
+    # Otherwise, we use whatever encoding Ruby has,
+    # except that a BINARY string is treated as UTF-8 if it is valid UTF-8.
     #
     # Haml uses the same rules for parsing coding comments as Ruby.
     # This means that it can understand Emacs-style comments
@@ -114,6 +115,12 @@ MSG
       bom, encoding = parse_haml_magic_comment(str)
       if encoding; str.force_encoding(encoding)
       elsif bom; str.force_encoding(Encoding::UTF_8)
+      elsif str.encoding == Encoding::BINARY
+        # BINARY says nothing about the characters, and Ruby implementations disagree on the
+        # encoding of literals evaluated from such code. Rails can pass a source as
+        # File.binread returned it, so treat it as UTF-8 whenever the bytes allow it.
+        utf8 = str.dup.force_encoding(Encoding::UTF_8)
+        str = utf8 if utf8.valid_encoding?
       end
 
       return check_encoding(str, &block)

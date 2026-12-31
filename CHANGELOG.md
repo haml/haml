@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Treat an ASCII-8BIT template source as UTF-8 when it is valid UTF-8, fixing `Encoding::CompatibilityError` on static
+  attributes with non-ASCII characters https://github.com/haml/haml/issues/1231
 * Raise `Haml::SyntaxError` when a Ruby expression ends with a comma and the template has no continuation line.
 * Raise `Haml::SyntaxError` instead of `NoMethodError` for unclosed interpolation.
 * Fix syntax errors pointing to the next line for unbalanced brackets in Haml templates.

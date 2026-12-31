@@ -1969,14 +1969,48 @@ HAML
     # Util.unescape_interpolation rebuilds interpolated text from `str.dump`, which
     # can re-tag the string literal as UTF-8 for a BINARY source. Its fragments then
     # mix with plain-text fragments kept in the source encoding and raise
-    # Encoding::CompatibilityError when joined. See haml/haml#1218.
+    # Encoding::CompatibilityError when joined. The coding comment keeps the source
+    # BINARY. See haml/haml#1218.
     assert_equal(<<HTML, render(<<'HAML'.b))
 <h1>🍣</h1>
 <p>🍺1</p>
 HTML
+-# coding: ascii-8bit
 %h1 🍣
 %p 🍺#{1}
 HAML
+  end
+
+  def test_binary_source_with_static_attributes # encoding
+    # The values of these attributes are evaluated at compile time, and the result
+    # must be joinable with the plain text. See haml/haml#1231.
+    assert_equal(<<HTML, render(<<HAML.b))
+<p>🍣</p>
+<p aria-label="🍺"></p>
+<p data-x="🍺"></p>
+<p hidden="🍺"></p>
+<p class="🍺"></p>
+<p id="🍺"></p>
+HTML
+%p 🍣
+%p(aria-label='🍺')
+%p{'data-x' => '🍺'}
+%p(hidden='🍺')
+%p(class='🍺')
+%p(id='🍺')
+HAML
+  end
+
+  def test_binary_source_that_is_not_utf_8 # encoding
+    source = "%p \xFF\n".b
+    assert_equal("<p>\xFF</p>\n".b, render(source).b)
+    assert_equal(Encoding::BINARY, source.encoding)
+  end
+
+  def test_binary_source_is_not_modified # encoding
+    source = "%p 🍣\n".b
+    render(source)
+    assert_equal(Encoding::BINARY, source.encoding)
   end
 
   def test_encoding_error # encoding
