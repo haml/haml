@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+* Support backslash escapes of ASCII punctuation other than `{` in class and id names, as in CSS, so that `.mt-0\.5` and
+  `.w-1\/2` are the classes `mt-0.5` and `w-1/2` instead of a cut-off name followed by text
+  https://github.com/haml/haml/issues/1170
 * Do not HTML-escape Rails templates whose MIME type is in `ActionView::Template::Handlers::ERB.escape_ignore_list`
   (`text/plain` by default, e.g. a `.text.haml` mailer part), like Rails' ERB handler https://github.com/haml/haml/issues/1014
+* Treat an ASCII-8BIT template source as UTF-8 when it is valid UTF-8, fixing `Encoding::CompatibilityError` on static
+  attributes with non-ASCII characters https://github.com/haml/haml/issues/1231
+* Raise `Haml::SyntaxError` when a Ruby expression ends with a comma and the template has no continuation line.
+* Raise `Haml::SyntaxError` instead of `NoMethodError` for unclosed interpolation.
+* Fix syntax errors pointing to the next line for unbalanced brackets in Haml templates.
+* Raise `Haml::SyntaxError` instead of rendering `-#` when a template ends with an unclosed HTML-style attribute list.
+* Fix `find_and_preserve` escaping newlines in custom elements such as `<code-block>` when a `<code>` element follows.
 
 ## 7.5.2
 

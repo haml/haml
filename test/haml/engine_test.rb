@@ -28,6 +28,7 @@ class EngineTest < Haml::TestCase
     ".() a"                                                => error(:illegal_element),
     ".= a"                                                 => error(:illegal_element),
     "%p..a"                                                => error(:illegal_element),
+    "%p.a\\\\."                                            => error(:illegal_element),
     "%a/ b"                                                => error(:self_closing_content),
     " %p foo"                                              => error(:indenting_at_start),
     "  %p foo"                                             => error(:indenting_at_start),
@@ -51,6 +52,9 @@ class EngineTest < Haml::TestCase
     "%p\n  foo\n  %p\n        bar"                         => [error(:deeper_indenting, 3), 4],
     "%p\n \tfoo"                                           => [error(:cant_use_tabs_and_spaces), 2],
     "%p("                                                  => error(:invalid_attribute_list, '"("'),
+    "%p(x"                                                 => error(:invalid_attribute_list, '"(x"'),
+    "%p(x\n"                                               => [error(:invalid_attribute_list, '"(x"'), 1],
+    '%a(href="/help"'                                      => error(:invalid_attribute_list, '"(href=\"/help\""'),
     "%p(foo=)"                                             => error(:invalid_attribute_list, '"(foo=)"'),
     "%p(foo 'bar')"                                        => error(:invalid_attribute_list, '"(foo \'bar\')"'),
     "%p(foo=\nbar)"                                        => [error(:invalid_attribute_list, '"(foo="'), 1],
@@ -140,6 +144,18 @@ class EngineTest < Haml::TestCase
 
   def test_attributes_should_render_correctly
     assert_equal("<div class=\"atlantis\" style=\"ugly\"></div>", render(".atlantis{:style => 'ugly'}").chomp)
+  end
+
+  def test_unclosed_html_attributes_report_the_opening_line
+    exception = assert_raises(Haml::SyntaxError) do
+      Haml::Template.new("test.haml") { "ok\n%p(x\n  y" }.render
+    end
+    assert_equal Haml::Error.message(:invalid_attribute_list, '"(x y"'), exception.message
+    assert_match(/\Atest\.haml:2\b/, exception.backtrace.first)
+  end
+
+  def test_html_attributes_with_closing_parenthesis_on_the_next_line
+    assert_equal("<p x=\"true\" y=\"true\">Hi</p>\n", render("%p(x\n  y\n) Hi"))
   end
 
   def test_css_id_as_attribute_should_be_appended_with_underscore
@@ -1255,10 +1271,16 @@ HAML
     assert(false, '"a\nb\n- fee)\nc" doesn\'t produce an exception!')
   end
 
-  def test_unbalanced_brackets; skip # error
-    render('foo #{1 + 5} foo #{6 + 7 bar #{8 + 9}')
-  rescue Haml::SyntaxError => e
-    assert_equal(Haml::Error.message(:unbalanced_brackets), e.message)
+  def test_unbalanced_brackets
+    assert_raises_message(Haml::SyntaxError, Haml::Error.message(:unbalanced_brackets)) do
+      render('foo #{1 + 5} foo #{6 + 7 bar #{8 + 9}')
+    end
+  end
+
+  def test_unclosed_interpolation_in_tag
+    assert_raises_message(Haml::SyntaxError, Haml::Error.message(:unbalanced_brackets)) do
+      render('%p #{x')
+    end
   end
 
   def test_single_line_comments_are_interpolated; skip # comment
@@ -1948,14 +1970,48 @@ HAML
     # Util.unescape_interpolation rebuilds interpolated text from `str.dump`, which
     # can re-tag the string literal as UTF-8 for a BINARY source. Its fragments then
     # mix with plain-text fragments kept in the source encoding and raise
-    # Encoding::CompatibilityError when joined. See haml/haml#1218.
+    # Encoding::CompatibilityError when joined. The coding comment keeps the source
+    # BINARY. See haml/haml#1218.
     assert_equal(<<HTML, render(<<'HAML'.b))
 <h1>🍣</h1>
 <p>🍺1</p>
 HTML
+-# coding: ascii-8bit
 %h1 🍣
 %p 🍺#{1}
 HAML
+  end
+
+  def test_binary_source_with_static_attributes # encoding
+    # The values of these attributes are evaluated at compile time, and the result
+    # must be joinable with the plain text. See haml/haml#1231.
+    assert_equal(<<HTML, render(<<HAML.b))
+<p>🍣</p>
+<p aria-label="🍺"></p>
+<p data-x="🍺"></p>
+<p hidden="🍺"></p>
+<p class="🍺"></p>
+<p id="🍺"></p>
+HTML
+%p 🍣
+%p(aria-label='🍺')
+%p{'data-x' => '🍺'}
+%p(hidden='🍺')
+%p(class='🍺')
+%p(id='🍺')
+HAML
+  end
+
+  def test_binary_source_that_is_not_utf_8 # encoding
+    source = "%p \xFF\n".b
+    assert_equal("<p>\xFF</p>\n".b, render(source).b)
+    assert_equal(Encoding::BINARY, source.encoding)
+  end
+
+  def test_binary_source_is_not_modified # encoding
+    source = "%p 🍣\n".b
+    render(source)
+    assert_equal(Encoding::BINARY, source.encoding)
   end
 
   def test_encoding_error # encoding
