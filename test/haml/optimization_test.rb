@@ -348,6 +348,22 @@ describe 'optimization' do
       assert_equal %Q{<pre>a&#x000A;b</pre>\n}, out
     end
 
+    it 'does not match a custom element that starts with a default tag name' do
+      input = <<~HTML.chomp
+        <code-block>Hello
+        World</code-block>
+        <code>Hello
+        World</code>
+      HTML
+      expected = <<~HTML.chomp
+        <code-block>Hello
+        World</code-block>
+        <code>Hello&#x000A;World</code>
+      HTML
+
+      assert_equal expected, find_and_preserve(input)
+    end
+
     it 'preserves newlines inside the default tags' do
       assert_render(%Q{<pre>a&#x000A;b</pre>\n}, %Q{- x = ["<pre>a\\nb</pre>"].first\n!~ x})
       assert_render(%Q{<textarea>a&#x000A;b</textarea>\n},
