@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* Support backslash escapes of ASCII punctuation other than `{` in class and id names, as in CSS, so that `.mt-0\.5` and
+  `.w-1\/2` are the classes `mt-0.5` and `w-1/2` instead of a cut-off name followed by text
+  https://github.com/haml/haml/issues/1170
 * Treat an ASCII-8BIT template source as UTF-8 when it is valid UTF-8, fixing `Encoding::CompatibilityError` on static
   attributes with non-ASCII characters https://github.com/haml/haml/issues/1231
 * Raise `Haml::SyntaxError` when a Ruby expression ends with a comma and the template has no continuation line.
