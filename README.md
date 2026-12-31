@@ -154,7 +154,7 @@ Note that you can also run just one test out of the test suite if you're working
 on a specific area:
 
 ~~~sh
-ruby -Itest test/helper_test.rb -n test_buffer_access
+ruby -Itest test/haml/helper_test.rb -n test_indented_capture
 ~~~
 
 Haml currently supports Ruby 3.2.0 and higher, so please make sure your changes run on 3.2+.
