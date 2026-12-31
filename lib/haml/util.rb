@@ -217,7 +217,8 @@ MSG
           res << "\##{char}"
         else
           interpolated = if char == '{'
-            balance(scan, ?{, ?}, 1)[0][0...-1]
+            balanced = balance(scan, ?{, ?}, 1) or raise SyntaxError.new(Error.message(:unbalanced_brackets))
+            balanced.first[0...-1]
           else
             scan.scan(/\w+/)
           end
