@@ -51,6 +51,9 @@ class EngineTest < Haml::TestCase
     "%p\n  foo\n  %p\n        bar"                         => [error(:deeper_indenting, 3), 4],
     "%p\n \tfoo"                                           => [error(:cant_use_tabs_and_spaces), 2],
     "%p("                                                  => error(:invalid_attribute_list, '"("'),
+    "%p(x"                                                 => error(:invalid_attribute_list, '"(x"'),
+    "%p(x\n"                                               => [error(:invalid_attribute_list, '"(x"'), 1],
+    '%a(href="/help"'                                      => error(:invalid_attribute_list, '"(href=\"/help\""'),
     "%p(foo=)"                                             => error(:invalid_attribute_list, '"(foo=)"'),
     "%p(foo 'bar')"                                        => error(:invalid_attribute_list, '"(foo \'bar\')"'),
     "%p(foo=\nbar)"                                        => [error(:invalid_attribute_list, '"(foo="'), 1],
@@ -140,6 +143,18 @@ class EngineTest < Haml::TestCase
 
   def test_attributes_should_render_correctly
     assert_equal("<div class=\"atlantis\" style=\"ugly\"></div>", render(".atlantis{:style => 'ugly'}").chomp)
+  end
+
+  def test_unclosed_html_attributes_report_the_opening_line
+    exception = assert_raises(Haml::SyntaxError) do
+      Haml::Template.new("test.haml") { "ok\n%p(x\n  y" }.render
+    end
+    assert_equal Haml::Error.message(:invalid_attribute_list, '"(x y"'), exception.message
+    assert_match(/\Atest\.haml:2\b/, exception.backtrace.first)
+  end
+
+  def test_html_attributes_with_closing_parenthesis_on_the_next_line
+    assert_equal("<p x=\"true\" y=\"true\">Hi</p>\n", render("%p(x\n  y\n) Hi"))
   end
 
   def test_css_id_as_attribute_should_be_appended_with_underscore
@@ -1255,10 +1270,16 @@ HAML
     assert(false, '"a\nb\n- fee)\nc" doesn\'t produce an exception!')
   end
 
-  def test_unbalanced_brackets; skip # error
-    render('foo #{1 + 5} foo #{6 + 7 bar #{8 + 9}')
-  rescue Haml::SyntaxError => e
-    assert_equal(Haml::Error.message(:unbalanced_brackets), e.message)
+  def test_unbalanced_brackets
+    assert_raises_message(Haml::SyntaxError, Haml::Error.message(:unbalanced_brackets)) do
+      render('foo #{1 + 5} foo #{6 + 7 bar #{8 + 9}')
+    end
+  end
+
+  def test_unclosed_interpolation_in_tag
+    assert_raises_message(Haml::SyntaxError, Haml::Error.message(:unbalanced_brackets)) do
+      render('%p #{x')
+    end
   end
 
   def test_single_line_comments_are_interpolated; skip # comment

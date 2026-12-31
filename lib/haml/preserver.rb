@@ -9,7 +9,7 @@ module Haml
     def self.build_regex(tags)
       # An empty entry would add an alternative matching `<>`.
       pattern = tags.reject(&:empty?).map { |tag| Regexp.escape(tag) }.join('|')
-      /<(#{pattern})([^>]*)>(.*?)(<\/\1>)/im
+      /<(#{pattern})(\s[^>]*)?>(.*?)(<\/\1>)/im
     end
     private_class_method :build_regex
 

@@ -3,6 +3,10 @@
 ## Unreleased
 
 * Raise `Haml::SyntaxError` when a Ruby expression ends with a comma and the template has no continuation line.
+* Raise `Haml::SyntaxError` instead of `NoMethodError` for unclosed interpolation.
+* Fix syntax errors pointing to the next line for unbalanced brackets in Haml templates.
+* Raise `Haml::SyntaxError` instead of rendering `-#` when a template ends with an unclosed HTML-style attribute list.
+* Fix `find_and_preserve` escaping newlines in custom elements such as `<code-block>` when a `<code>` element follows.
 
 ## 7.5.2
 
