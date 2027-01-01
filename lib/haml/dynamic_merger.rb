@@ -40,7 +40,12 @@ module Haml
       exps.each do |type, arg|
         case type
         when :static
-          strlit_body << arg.dump.sub!(/\A"/, '').sub!(/"\z/, '').gsub('\n', "\n")
+          # Turn dump's \n escapes back into real newlines, but consume
+          # \\ pairs first so a literal backslash followed by "n" in the
+          # static text (dumped as \\\\n) is left alone instead of becoming
+          # a backslash-newline line continuation in the generated code.
+          strlit_body << arg.dump.sub!(/\A"/, '').sub!(/"\z/, '')
+                            .gsub(/\\\\|\\n/) { |escape| escape == '\\n' ? "\n" : escape }
         when :dynamic
           strlit_body << "\#{#{arg}}"
         when :newline
