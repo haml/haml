@@ -82,5 +82,16 @@ describe Haml::Filters do
           var a = "#{'<&>'}";
       HAML
     end
+
+    it 'leaves #@ and #$ without a variable name as text' do
+      assert_render(<<-'HTML'.unindent, <<-'HAML'.unindent)
+        <script>
+          $('#$' + '#@');
+        </script>
+      HTML
+        :javascript
+          $('#$' + '#@');
+      HAML
+    end
   end
 end
