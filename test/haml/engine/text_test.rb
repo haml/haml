@@ -205,5 +205,46 @@ describe Haml::Engine do
       it { assert_render("あいう\n", 'あ#{"い"}う') }
       it { assert_render("a&lt;b&gt;c\n", 'a#{"<b>"}c') }
     end
+
+    describe 'variable interpolation' do
+      let(:scope) do
+        Class.new do
+          class_variable_set(:@@foo, '<c>')
+
+          def initialize
+            @foo = '<i>'
+          end
+        end.new
+      end
+
+      before { $haml_text_test = '<g>' }
+      after { $haml_text_test = nil }
+
+      def assert_scope_render(expected, haml)
+        assert_equal(expected, Haml::Template.new { haml }.render(scope))
+      end
+
+      it { assert_scope_render("a&lt;i&gt; b\n", 'a#@foo b') }
+      it { assert_scope_render("a&lt;c&gt; b\n", 'a#@@foo b') }
+      it { assert_scope_render("a&lt;g&gt; b\n", 'a#$haml_text_test b') }
+      it { assert_scope_render("<p>&lt;c&gt;</p>\n", '%p #@@foo') }
+      it { assert_scope_render("a\#@foo \#@@foo\n", 'a\#@foo \#@@foo') }
+
+      it 'leaves #@ and #$ without a variable name as text' do
+        assert_scope_render(<<-'HTML'.unindent, <<-'HAML'.unindent)
+          C#@
+          <p>C#$</p>
+          #@@ #@1 #@@1 #$!
+          <b>#@</b> &lt;i&gt; #$
+          a\#@
+        HTML
+          C#@
+          %p C#$
+          #@@ #@1 #@@1 #$!
+          <b>#@</b> #@foo #$
+          a\\#@
+        HAML
+      end
+    end
   end
 end

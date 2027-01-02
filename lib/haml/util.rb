@@ -13,6 +13,13 @@ module Haml
   module Util
     extend self
 
+    # Variable names that are interpolated after `#@` and `#$` in text.
+    INTERPOLATED_VARIABLE_NAMES = {
+      '@' => /@?[a-zA-Z_]\w*/,
+      '$' => /[a-zA-Z_]\w*|\d+/,
+    }.freeze
+    private_constant :INTERPOLATED_VARIABLE_NAMES
+
     begin # Ruby 3.2+ or ERB 4+
       require 'erb/escape'
 
@@ -215,12 +222,15 @@ MSG
         res << scan.matched[0...-3 - escapes]
         if escapes % 2 == 1
           res << "\##{char}"
+        elsif char != '{' && !scan.match?(INTERPOLATED_VARIABLE_NAMES[char])
+          # Keep it as text. The backslash stops Ruby from interpolating e.g. `#$!` in the generated string.
+          res << "\\##{char}"
         else
           interpolated = if char == '{'
             balanced = balance(scan, ?{, ?}, 1) or raise SyntaxError.new(Error.message(:unbalanced_brackets))
             balanced.first[0...-1]
           else
-            scan.scan(/\w+/)
+            scan.scan(INTERPOLATED_VARIABLE_NAMES[char])
           end
           content = eval("\"#{interpolated}\"")
           content = "#{char}#{content}" if char == '@' || char == '$'

@@ -1,5 +1,10 @@
 # Haml Changelog
 
+## Unreleased
+
+* Interpolate class variables (`#@@foo`) in text, and render `#@` and `#$` that are not followed by a variable name as
+  text (e.g. `C#@`), instead of raising `SyntaxError`
+
 ## 7.6.0
 
 * Support backslash escapes of ASCII punctuation other than `{` in class and id names, as in CSS, so that `.mt-0\.5` and
