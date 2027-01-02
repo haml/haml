@@ -11,7 +11,7 @@ module Haml
         when ''
           html_doctype(node)
         when 'xml'
-          xml_doctype
+          xml_doctype(node)
         when 'rdfa'
           rdfa_doctype
         else
@@ -35,10 +35,10 @@ module Haml
         end
       end
 
-      def xml_doctype
+      def xml_doctype(node)
         case @format
         when :xhtml
-          [:static, "<?xml version='1.0' encoding='utf-8' ?>\n"]
+          [:static, "<?xml version='1.0' encoding='#{node.value[:encoding] || 'utf-8'}' ?>\n"]
         else
           [:multi]
         end
