@@ -1127,6 +1127,11 @@ HAML
       render('!!!', :format => :html4).strip)
   end
 
+  def test_xml_prolog
+    assert_equal("<?xml version='1.0' encoding='utf-8' ?>\n", render('!!! XML', :format => :xhtml))
+    assert_equal("<?xml version='1.0' encoding='iso-8859-1' ?>\n", render('!!! XML iso-8859-1', :format => :xhtml))
+  end
+
   def test_attr_wrapper; skip # options
     assert_equal("<p strange=*attrs*></p>\n", render("%p{ :strange => 'attrs'}", :attr_wrapper => '*'))
     assert_equal("<p escaped=\"quo\"te\"></p>\n", render("%p{ :escaped => 'quo\"te'}", :attr_wrapper => '"'))

@@ -1,5 +1,10 @@
 # Haml Changelog
 
+## Unreleased
+
+* Use the encoding given to `!!! XML` in the XML prolog, so that `!!! XML iso-8859-1` renders
+  `<?xml version='1.0' encoding='iso-8859-1' ?>` as documented instead of always declaring `utf-8`.
+
 ## 7.6.0
 
 * Support backslash escapes of ASCII punctuation other than `{` in class and id names, as in CSS, so that `.mt-0\.5` and
